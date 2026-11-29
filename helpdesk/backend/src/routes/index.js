@@ -30,6 +30,7 @@ const authLimiter = rateLimit({
 
 router.post('/auth/register', authLimiter, validate({ body: authV.register }), auth.register);
 router.post('/auth/login', authLimiter, validate({ body: authV.login }), auth.login);
+router.get('/auth/admin-available', auth.adminAvailable);
 router.get('/auth/me', authenticate, auth.me);
 
 // ---------- Tickets (all require login; ownership enforced in the service layer) ----------

@@ -16,10 +16,43 @@ describe('POST /api/auth/register', () => {
     expect(res.body.data.user.password).toBeUndefined();
   });
 
-  it('cannot escalate privileges by sending role=admin', async () => {
+  it('defaults to role "user" when no role is sent', async () => {
+    const res = await api().post('/api/auth/register').send(payload);
+    expect(res.body.data.user.role).toBe('user');
+  });
+
+  it('allows registering as admin while no admin exists', async () => {
     const res = await api().post('/api/auth/register').send({ ...payload, role: 'admin' });
     expect(res.status).toBe(201);
-    expect(res.body.data.user.role).toBe('user');
+    expect(res.body.data.user.role).toBe('admin');
+  });
+
+  it('allows only ONE admin: the second admin registration is rejected with 409', async () => {
+    await api().post('/api/auth/register').send({ ...payload, role: 'admin' });
+    const second = await api()
+      .post('/api/auth/register')
+      .send({ name: 'Bob', email: 'bob@example.com', password: 'Secret123', role: 'admin' });
+    expect(second.status).toBe(409);
+
+    // ...but a normal user can still register
+    const user = await api()
+      .post('/api/auth/register')
+      .send({ name: 'Bob', email: 'bob@example.com', password: 'Secret123', role: 'user' });
+    expect(user.status).toBe(201);
+    expect(user.body.data.user.role).toBe('user');
+  });
+
+  it('rejects unknown roles', async () => {
+    const res = await api().post('/api/auth/register').send({ ...payload, role: 'superuser' });
+    expect(res.status).toBe(400);
+  });
+
+  it('GET /auth/admin-available reflects whether an admin exists', async () => {
+    const before = await api().get('/api/auth/admin-available');
+    expect(before.body.data.available).toBe(true);
+    await createUser('admin');
+    const after = await api().get('/api/auth/admin-available');
+    expect(after.body.data.available).toBe(false);
   });
 
   it('rejects duplicate emails with 409', async () => {

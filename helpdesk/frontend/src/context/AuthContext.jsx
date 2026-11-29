@@ -42,7 +42,8 @@ export function AuthProvider({ children }) {
       loading,
       isAdmin: user?.role === 'admin',
       login: (email, password) => authenticate('/auth/login', { email, password }),
-      register: (name, email, password) => authenticate('/auth/register', { name, email, password }),
+      register: (name, email, password, role = 'user') =>
+        authenticate('/auth/register', { name, email, password, role }),
       logout,
     }),
     [user, loading, authenticate, logout]

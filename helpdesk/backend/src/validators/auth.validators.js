@@ -10,12 +10,13 @@ const password = z
   .regex(/[A-Za-z]/, 'Password must contain at least one letter')
   .regex(/[0-9]/, 'Password must contain at least one number');
 
-// Note: `role` is deliberately NOT accepted. zod strips unknown keys, so a client
-// sending { role: "admin" } cannot escalate privileges. Admins are created via seed.
+// `role` may be "user" (default) or "admin". The "only one admin" rule is enforced in
+// authService.register, not here, because it depends on database state.
 const register = z.object({
   name: z.string().trim().min(2, 'Name must be at least 2 characters').max(80),
   email,
   password,
+  role: z.enum(['user', 'admin']).default('user'),
 });
 
 const login = z.object({

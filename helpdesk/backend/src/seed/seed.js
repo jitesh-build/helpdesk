@@ -20,12 +20,17 @@ async function upsertUser({ name, email, password, role }) {
 async function run() {
   await connectDB();
 
-  const admin = await upsertUser({
-    name: env.seed.adminName,
-    email: env.seed.adminEmail,
-    password: env.seed.adminPassword,
-    role: ROLES.ADMIN,
-  });
+  // Only one admin may exist: reuse it if someone already registered as admin in the UI.
+  const existingAdmin = await User.findOne({ role: ROLES.ADMIN });
+  if (existingAdmin) console.log(`= admin already exists: ${existingAdmin.email}`);
+  const admin =
+    existingAdmin ||
+    (await upsertUser({
+      name: env.seed.adminName,
+      email: env.seed.adminEmail,
+      password: env.seed.adminPassword,
+      role: ROLES.ADMIN,
+    }));
   const demo = await upsertUser({
     name: 'Demo User',
     email: 'user@helpdesk.com',
@@ -63,7 +68,7 @@ async function run() {
   }
 
   console.log('\nLogin credentials');
-  console.log(`  admin: ${env.seed.adminEmail} / ${env.seed.adminPassword}`);
+  if (!existingAdmin) console.log(`  admin: ${env.seed.adminEmail} / ${env.seed.adminPassword}`);
   console.log('  user : user@helpdesk.com / User@12345');
   console.log('Change these passwords before using a real deployment.');
 }
